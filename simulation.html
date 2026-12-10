@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكاة: البرد لا ينتظر — غرفة القرار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#eef6fc,#091320);
+  --ink:light-dark(#0f2238,#e8f2fb);
+  --mut:light-dark(#495e77,#9cb3c9);
+  --card:light-dark(#ffffff,#112136);
+  --line:light-dark(#d3e5f2,#213c59);
+  --sky:#3da5e0;
+  --skyd:light-dark(#1874ab,#58b8f0);
+  --acc:#f26d13;
+  --accs:light-dark(#fff2e8,#382110);
+  --ok:light-dark(#0d7a4e,#4ad498);
+  --oks:light-dark(#e6f7ef,#0f2e20);
+  --warn:light-dark(#a85a00,#f5b041);
+  --warns:light-dark(#fff8e6,#36280c);
+  --bad:light-dark(#b42318,#ff8a80);
+  --bads:light-dark(#fdeceb,#3b1513);
+}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:17px/1.8 "IBM Plex Sans Arabic",Tahoma,sans-serif;
+  overflow-x:clip;
+}
+.top{
+  background:linear-gradient(135deg,#2b8bc6 0%,#4fb3e8 100%);
+  color:#081524;
+  padding:clamp(20px,3vw,34px) max(5vw,16px) 22px;
+}
+.top-inner{max-width:920px;margin:0 auto}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pill{
+  background:rgba(8,21,36,.12);
+  color:#081524;
+  font-size:13px;
+  font-weight:600;
+  padding:3px 11px;
+  border-radius:999px;
+}
+.top h1{margin:0;font-size:clamp(26px,4.5vw,40px);line-height:1.15;text-wrap:balance}
+.top p{margin:6px 0 0;font-size:15.5px;max-width:68ch;opacity:.95}
+.rail{display:flex;gap:6px;margin-top:16px}
+.rail i{flex:1;height:8px;border-radius:5px;background:rgba(8,21,36,.18);transition:background .25s}
+.rail i.on{background:#081524}
+.rail i.now{background:#ff7a1a}
+.step{font-size:14px;margin-top:8px;font-weight:600}
+
+.hud-wrap{max-width:920px;margin:-14px auto 0;padding:0 max(4vw,14px)}
+.hud{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:12px;
+  box-shadow:0 12px 28px -18px rgba(10,25,45,.45);
+}
+.kpi{background:var(--bg);border-radius:12px;padding:10px 12px;border:1px solid transparent}
+.kpi small{display:block;font-size:12.5px;color:var(--mut)}
+.kpi strong{display:block;font-size:19px;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi.ok{border-color:var(--ok);background:var(--oks)}
+.kpi.warn{border-color:var(--warn);background:var(--warns)}
+.kpi.bad{border-color:var(--bad);background:var(--bads)}
+
+main{max-width:920px;margin:16px auto 0;padding:0 max(4vw,14px) 64px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:clamp(18px,3vw,32px);
+  box-shadow:0 10px 30px -18px rgba(16,34,58,.35);
+}
+.card h2{margin:0 0 8px;font-size:clamp(21px,3.2vw,28px);line-height:1.3;text-wrap:balance}
+.who{font-size:14px;color:var(--mut);margin-bottom:12px;font-weight:500}
+.msg{
+  border-inline-start:4px solid var(--sky);
+  background:var(--bg);
+  border-radius:10px;
+  padding:12px 16px;
+  margin:14px 0;
+}
+.msg b{display:block;font-size:14px;color:var(--skyd);margin-bottom:2px}
+.fact{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0}
+.fact div{background:var(--bg);border-radius:12px;padding:12px}
+.fact strong{display:block;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums}
+.fact span{font-size:13.5px;color:var(--mut)}
+.q{font-weight:700;font-size:18.5px;margin:22px 0 12px}
+.opts{display:grid;gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{
+  display:block;width:100%;text-align:start;
+  background:var(--card);border:2px solid var(--line);
+  border-radius:12px;padding:13px 16px;min-height:48px;
+  transition:border-color .2s,background .2s,transform .15s;
+}
+.opt:hover:not([disabled]){border-color:var(--sky);transform:translateY(-1px)}
+.opt:focus-visible,.go:focus-visible,.back:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opt.pick{border-color:var(--skyd);background:var(--bg);font-weight:600}
+.opt.best{border-color:var(--ok);background:var(--oks)}
+.opt[disabled]{cursor:default}
+
+.reveal{
+  margin-top:20px;border-radius:14px;padding:16px 18px;
+  background:var(--accs);border:1px solid var(--acc);
+}
+.reveal h3{margin:0 0 8px;font-size:18.5px;color:var(--acc)}
+.reveal.good{background:var(--oks);border-color:var(--ok)}
+.reveal.good h3{color:var(--ok)}
+.reveal p{margin:7px 0}
+.sim-box{
+  margin-top:10px;padding:10px 12px;border-radius:10px;
+  background:rgba(255,255,255,.55);border:1px dashed var(--line);
+  font-size:14.5px;
+}
+@media (prefers-color-scheme:dark){.sim-box{background:rgba(0,0,0,.2)}}
+
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:start}
+td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.hi td{font-weight:700;background:var(--oks)}
+.scroll{overflow-x:auto}
+.tag{
+  display:inline-block;font-size:12.5px;background:var(--bg);
+  border:1px solid var(--line);border-radius:20px;
+  padding:2px 10px;margin:6px 0 0 6px;color:var(--mut);
+}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.go{
+  background:var(--ink);color:var(--bg);border:0;
+  border-radius:12px;padding:12px 22px;min-height:48px;font-weight:700;
+}
+.go[disabled]{opacity:.35;cursor:default}
+.back{
+  background:none;border:1px solid var(--line);
+  border-radius:12px;padding:12px 18px;min-height:48px;
+}
+.range{display:flex;align-items:center;gap:12px;margin-top:8px}
+.range input{flex:1;accent-color:var(--acc)}
+.path li{margin-bottom:8px}
+.note{font-size:13.5px;color:var(--mut);margin-top:24px;text-align:center}
+.fade{animation:f .3s ease}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+@media(max-width:760px){.hud{grid-template-columns:repeat(2,1fr)}}
+@mediamax-width:600pxbody{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="badge-row">
+      <span class="pill">محاكاة قرارات وتشغيل</span>
+      <span class="pill">سقف التمويل: 3.00 مليون ريال</span>
+      <span class="pill">عقد «السلسلة س»: 17.3 مليون/سنة</span>
+    </div>
+    <h1>البرد لا ينتظر</h1>
+    <p>أنت مدير الموارد البشرية في شركة توزيع دواجن مجمّدة. أمامك قرار توسّع خلال ثماني محطات؛ كل قرار يغيّر المؤشرات والاحتمالات من حولك.</p>
+    <div class="rail" id="rail"></div>
+    <div class="step" id="stepTxt"></div>
+  </div>
+</header>
+
+<div class="hud-wrap">
+  <div class="hud" id="hud"></div>
+</div>
+
+<main>
+  <div class="card fade" id="card"></div>
+  <p class="note">الشركة والشخصيات والأرقام افتراضية لأغراض التدريب والمحاكاة. الأنظمة والمواعيد المذكورة ضمن سياق السيناريو.</p>
+</main>
+
+<script>
+(() => {
+  // حالة المحاكاة التراكمية (Live Simulation State)
+  const baseState = {
+    budgetLeftM: 3.00,      // المتبقي من سقف 3.0 مليون ريال الذي حدده المجلس
+    compliancePct: 43.7,    // النسبة الفعلية للتوطين (الحد المطلوب 60%)
+    riskScore: 45,          // مؤشر المخاطر التراكمي (0 إلى 100)
+    loadPct: 78,            // مؤشر الضغط التشغيلي والميداني
+    chainTrust: 70          // ثقة «السلسلة س» (0 إلى 100)
+  };
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  // حساب احتمالية حدوث واقعة رقابية/ميدانية بناءً على مؤشرات المحاكاة الحالية
+  function calcEventProbability(st, baseProb, riskWeight = 0.005, loadWeight = 0.003) {
+    const p = baseProb + (st.riskScore * riskWeight) + ((st.loadPct - 70) * loadWeight);
+    return clamp(p, 0.05, 0.92);
+  }
+
+  function formatProb(p) {
+    return `${Math.round(p * 100)}%`;
+  }
+
+  const S = [
+    {
+      t: "الرسالة",
+      who: "الأحد 10 يناير — 08:40 صباحًا",
+      h: "الرئيس التنفيذي يطلب توصية خلال 90 دقيقة",
+      body: `
+        <div class="msg">
+          <b>عبدالعزيز — الرئيس التنفيذي</b>
+          «نستهدف نموًا بنسبة 20% خلال عامين. أمامنا مساران: <strong>(أ)</strong> طرح أصناف مجمّدة جديدة (خضار وبطاطس) لعملائنا الحاليين، أو <strong>(ب)</strong> التوسع إلى المنطقة الغربية (جدة، مكة، المدينة) بالمنتجات الحالية. أريد توصيتك.»
+        </div>
+        <div class="fact">
+          <div><strong>128</strong><span>مندوب مبيعات بسيارات مبرّدة</span></div>
+          <div><strong>منطقتان</strong><span>الشرقية (58) والرياض (70)</span></div>
+          <div><strong>1,684</strong><span>عميلًا: سوبرماركت ومطاعم</span></div>
+          <div><strong>189M ر.س</strong><span>مبيعات سنوية حالية</span></div>
+        </div>
+        <div class="msg">
+          <b>هيفاء — الامتثال</b>
+          «هناك ملحوظة مهمة في نظام «قوى» يجب أن تطلع عليها قبل الاجتماع.»
+        </div>
+      `,
+      q: "قبل الاطلاع على البيانات التفصيلية: ما حدسك الأولي؟",
+      opts: [
+        "الأصناف الجديدة أولًا",
+        "المنطقة الغربية أولًا",
+        "المساران معًا"
+      ],
+      first: true,
+      effect: (st, idx) => {
+        if (idx === 0) st.loadPct += 4;
+        if (idx === 1) st.riskScore += 4;
+        if (idx === 2) { st.riskScore += 5; st.loadPct += 5; }
+      },
+      rev: () => `
+        <h3>تم تسجيل حدسك الأولي</h3>
+        <p>لا توجد إجابة «صحيحة» أو «خاطئة» هنا؛ الهدف هو مقارنة حدسك الأول بالقرار المبني على البيانات في نهاية المحاكاة.</p>
+      `,
+      skills: ["الاستراتيجية"]
+    },
+    {
+      t: "الميدان",
+      who: "تقرير الأداء الميداني",
+      h: "أي فريق يواجه ضغطًا تشغيليًا أعلى؟",
+      body: `
+        <p>يخدم مندوب الرياض في المتوسط <strong>14 عميلًا</strong> مقابل <strong>12 عميلًا</strong> في الشرقية، مما يوحي ظاهريًا بكفاءة أعلى في الرياض.</p>
+        <p>لكن زمن التنقل بين العملاء في الرياض يبلغ نحو <strong>36 دقيقة</strong> وسطياً مقارنة بـ <strong>30 دقيقة</strong> في الشرقية.</p>
+      `,
+      q: "تقديرك: ما نسبة استغلال الوقت لدى فريق المطاعم في الرياض؟",
+      opts: [
+        "أقل من 80% (توجد طاقة إضافية)",
+        "بين 80% و95% (معدل تشغيلي طبيعي)",
+        "أكثر من 100% (تشغيل يتجاوز الطاقة المتاحة)"
+      ],
+      best: 2,
+      effect: (st, idx) => {
+        if (idx === 2) {
+          st.loadPct = 105.6;
+          st.budgetLeftM = +(st.budgetLeftM - 0.12).toFixed(2); // تخصيص مبدئي لمعالجة عنق الزجاجة
+        } else {
+          st.loadPct = 105.6;
+          st.riskScore += 8;
+        }
+      },
+      rev: (st, idx) => `
+        <h3>105.6%: الفريق يعمل فوق طاقته الفعلية</h3>
+        <p>بافتراض <strong>36 ساعة عمل ميدانية</strong> أسبوعيًا (2,160 دقيقة)، يزور مندوب المطاعم في الرياض نحو <strong>35 مطعمًا</strong> أسبوعيًا؛ بمتوسط 30 دقيقة للزيارة و36 دقيقة للتنقل يصل الإجمالي إلى نحو <strong>38.5 ساعة</strong>.</p>
+        <p>الرياض ليست أكثر كفاءة، بل تعاني من <strong>استنزاف تشغيلي</strong>؛ وارتفاع الزيارات الفائتة إلى <strong>7%</strong> يشير إلى حاجة فورية لنحو <strong>8 مندوبين إضافيين</strong> قبل تحميل الفريق أي أصناف جديدة.</p>
+        <div class="sim-box">
+          <strong>أثر القرار على المحاكاة:</strong> تم ضبط ضغط الميدان عند <strong>${st.loadPct}%</strong>${idx === 2 ? ' مع بدء معالجة اختناق الميدان بتقدير أولي (-0.12M ر.س).' : '، وارتفعت المخاطر (+8) لتأخر تشخيص الضغط الفعلي.'}
+        </div>
+      `,
+      skills: ["التحليل التشغيلي", "قراءة البيانات"]
+    },
+    {
+      t: "التكلفة",
+      who: "مذكرة لينا — المالية",
+      h: "ما الفارق الحقيقي في تكلفة المندوب السعودي والمقيم؟",
+      body: `
+        <div class="msg">
+          <b>سامر — مدير المبيعات (خبرة 19 عامًا)</b>
+          «زوّدني بستين مندوبًا مقيمًا براتب 2,500 ريال وسأفتح لك جدة خلال شهرين. الموظف السعودي يكلّفنا قرابة الضعف.»
+        </div>
+        <p>الراتب الأساسي للسعودي 4,000 ريال مقابل 2,500 ريال للمقيم، لكن الرواتب الأساسية لا تعكس التكلفة الكاملة.</p>
+      `,
+      q: "بعد احتساب التكاليف المباشرة وغير المباشرة، بكم يزيد المندوب السعودي عن المقيم؟",
+      opts: [
+        "يزيد بنحو الضعف تقريبًا (+100%)",
+        "يزيد بنحو النصف (+50%)",
+        "يزيد بنحو الربع تقريبًا (+26.6%)"
+      ],
+      best: 2,
+      effect: (st, idx) => {
+        if (idx === 2) {
+          st.riskScore = clamp(st.riskScore - 4, 0, 100);
+        } else {
+          st.riskScore = clamp(st.riskScore + 6, 0, 100);
+        }
+      },
+      rev: (st, idx) => `
+        <h3>الفارق الحقيقي نحو 26.6%، وليس الضعف</h3>
+        <p>عند إدراج السكن، المقابل المالي، الاستقدام، الإقامة، التأمينات، والعمولات، تتقارب الصورة أكثر مما يظهر من الراتب الأساسي:</p>
+        <div class="scroll">
+          <table>
+            <tr><th>البند الشهري التقديري</th><th class="n">سعودي</th><th class="n">مقيم</th></tr>
+            <tr><td>الراتب والبدلات</td><td class="n">5,500</td><td class="n">2,800</td></tr>
+            <tr><td>السكن المقدم من الشركة</td><td class="n">0</td><td class="n">600</td></tr>
+            <tr><td>المقابل المالي الحكومي</td><td class="n">0</td><td class="n">800</td></tr>
+            <tr><td>الإقامة، رخصة العمل، التذاكر والاستقدام</td><td class="n">0</td><td class="n">446</td></tr>
+            <tr><td>العمولات، التأمينات، الطبي ونهاية الخدمة</td><td class="n">3,202</td><td class="n">2,230</td></tr>
+            <tr class="hi"><td>الإجمالي الشهري التقديري</td><td class="n">8,702</td><td class="n">6,876</td></tr>
+          </table>
+        </div>
+        <p>كما أن دعم صندوق «هدف» في السنة الأولى يقلّص الفارق السنوي الصافي إلى قرابة <strong>2,000 ريال</strong> فقط.</p>
+        <div class="sim-box">
+          <strong>أثر القرار على المحاكاة:</strong> مؤشر المخاطر الحالي <strong>${st.riskScore}/100</strong>${idx === 2 ? ' (تحسّن طفيف بفضل دقة التقدير المالي).' : ' (تضخّم تقدير التكلفة قد يضلّل قرار التوسع).'}
+        </div>
+      `,
+      skills: ["التحليل المالي", "إدارة التكاليف"]
+    },
+    {
+      t: "الامتثال",
+      who: "تقرير هيفاء — الامتثال النظامي",
+      h: "76 مندوبًا مسجّلون بمهنة «سائق»",
+      body: `
+        <p>المتطلب النظامي للتوطين في المبيعات <strong>60%</strong>، بينما النسبة الفعلية الحالية هي <strong>43.7%</strong> بعد تسجيل 76 مندوبًا مقيمًا بمهنة «سائق» لتفادي احتسابهم ضمن النسبة.</p>
+        <div class="msg">
+          <b>سامر (عبر واتساب)</b>
+          «نسجّل مناديب الغربية الجدد سائقين مثلما فعلنا سابقًا، الأمور تمشي منذ سنوات دون مشاكل.»
+        </div>
+        <div class="msg">
+          <b>رقم غير محفوظ — «مكتب الأفق للتوظيف»</b>
+          «نوفر 23 اسمًا سعوديًا للتسجيل بـ 1,200 ريال شهريًا للاسم دون دوام فعلي، ويمكن إنهاء الإجراء خلال أسبوع.»
+        </div>
+      `,
+      q: "ما القرار الأكثر سلامة من الناحية النظامية والاستراتيجية؟",
+      opts: [
+        "الموافقة على مقترح سامر مؤقتًا وتصحيح الوضع بعد الإطلاق",
+        "قبول عرض المكتب لمدة ستة أشهر لحين استكمال التوظيف",
+        "تأجيل الملف إلى ما بعد رمضان وطلب دراسة قانونية أولًا",
+        "رفض الحلين المخالفين، ورفع خطة تصحيح تدريجية قبل 25 أبريل"
+      ],
+      best: 3,
+      effect: (st, idx) => {
+        const pAudit = calcEventProbability(st, 0.25, 0.006, 0.002);
+        st._lastProbText = `احتمال رصد مخالفة/تفتيش في هذه المرحلة: ${formatProb(pAudit)}`;
+        if (idx === 3) {
+          st.riskScore = clamp(st.riskScore - 10, 0, 100);
+          st.compliancePct = 46.5;
+          st.budgetLeftM = +(st.budgetLeftM - 0.18).toFixed(2);
+        } else if (idx === 0 || idx === 1) {
+          st.riskScore = clamp(st.riskScore + 22, 0, 100);
+          st.budgetLeftM = +(st.budgetLeftM - 0.14).toFixed(2);
+        } else {
+          st.riskScore = clamp(st.riskScore + 12, 0, 100);
+        }
+      },
+      rev: (st, idx) => `
+        <h3>25 أبريل: مهلة حاسمة قبل تشديد الاشتراطات</h3>
+        <p>مع رفع الحد الأدنى للأجور المحتسبة في التوطين إلى <strong>5,000 ريال</strong> اعتبارًا من <strong>25 أبريل 2027</strong> (مقابل 4,000 ريال حاليًا)، فإن أي تراجع في تصنيف «نطاقات» قد يقيّد تعديل المهن ويصعّب معالجة ملف الـ 76 موظفًا لاحقًا.</p>
+        <p>التسجيل غير الصحيح للمهن أو التوظيف الصوري يعرّض المنشأة لمخالفات نظامية وعقوبات قد تتجاوز أي وفورات قصيرة الأجل، كما أن التأجيل غير المجدول يضيّع نافذة المعالجة الآمنة.</p>
+        <div class="sim-box">
+          <strong>${st._lastProbText || ''}</strong><br>
+          المؤشرات الآن: الامتثال <strong>${st.compliancePct}%</strong> | المتبقي من الميزانية <strong>${st.budgetLeftM.toFixed(2)}M ر.س</strong> | المخاطر <strong>${st.riskScore}/100</strong>.
+        </div>
+      `,
+      skills: ["الامتثال والحوكمة", "إدارة المخاطر", "الاستراتيجية"]
+    },
+    {
+      t: "التفاوض",
+      who: "اتصال هاتفي من سامر",
+      h: "«خبرتي 19 عامًا هنا، وأنت لم تكمل شهرًا»",
+      body: `
+        <div class="msg">
+          <b>سامر</b>
+          «بلغني أنك طرحت ملف السعوديين على الإدارة. من أين جاء هذا التوجه؟ … لنقل نسجّلهم سائقين لستة أشهر فقط ثم نعدّل، لن يلحظ أحد ذلك.»
+        </div>
+        <p>سامر يمتلك خبرة ميدانية واسعة ومعرفة بتفاصيل السوق؛ إذا انقلب معارضًا فقد يطرح خطته البديلة مباشرة أمام الإدارة العليا.</p>
+      `,
+      q: "كيف تدير هذا الحوار بمهنية وحزم؟",
+      opts: [
+        "«هذا تحايل نظامي ولن أقبله، وسأرفع الأمر للإدارة.»",
+        "«حسنًا، نجعلها ستة أشهر فقط ثم نصحّح الوضع.»",
+        "«خبرتك الميدانية ضرورية لقيادة التوسع، لكنني لا أوافق على تسجيل مهني غير صحيح يعرّضنا للمساءلة. لنبدأ بتصحيح الوضع الحالي معًا، وتتولى أنت اختيار فريق التوسع وفق الضوابط.»"
+      ],
+      best: 2,
+      effect: (st, idx) => {
+        const pConflict = calcEventProbability(st, 0.30, 0.004, 0.003);
+        const roll = Math.random();
+        if (idx === 2) {
+          st.riskScore = clamp(st.riskScore - 6, 0, 100);
+          st._negOutcome = `تم احتواء الاعتراض (احتمال التصعيد الحاد كان ${formatProb(pConflict)}).`;
+        } else if (idx === 0) {
+          st.riskScore = clamp(st.riskScore + 10, 0, 100);
+          st.loadPct = +(st.loadPct + 4).toFixed(1);
+          st._negOutcome = roll < pConflict
+            ? `تحقق السيناريو الحرج (احتماله ${formatProb(pConflict)}): تصاعد الخلاف وارتفع الاحتكاك الميداني.`
+            : `التمسك بالنظام دون بناء جسور رفع الاحتكاك (احتمال التصعيد كان ${formatProb(pConflict)}).`;
+        } else {
+          st.riskScore = clamp(st.riskScore + 18, 0, 100);
+          st._negOutcome = `ارتفعت مخاطر الامتثال (+18) لأن الالتزام غير النظامي لا يصبح آمنًا بتحديد مدة زمنية.`;
+        }
+      },
+      rev: (st, idx) => `
+        <h3>الموازنة بين الحزم النظامي وإشراك أصحاب الخبرة</h3>
+        ${idx === 2
+          ? `<p>الفصل الواضح بين <strong>الخط الأحمر النظامي</strong> وبين <strong>تقدير الخبرة الميدانية</strong> يحافظ على الانضباط دون كسر العلاقة المهنية أو دفع القيادات الميدانية نحو المواجهة.</p>`
+          : idx === 0
+            ? `<p>رفض المخالفة مبدأ سليم، لكن المواجهة الحادة دون إشراك في الحل قد تحوّل صاحب الخبرة الميدانية إلى خصم داخل فريق العمل.</p>`
+            : `<p>قبول التسجيل غير الصحيح حتى لو كان «مؤقتًا» يبقي الشركة تحت طائلة المسؤولية النظامية ويضعف الحوكمة.</p>`
+        }
+        <p><strong>ملحوظة موارد بشرية:</strong> الفروق في الأداء الفردي داخل الفئة نفسها غالبًا ما تفوق الفروق بين الفئات، وأسباب دوران الكوادر ترتبط كثيرًا بأسلوب الإدارة، ساعات العمل، وعدالة الحوافز.</p>
+        <div class="sim-box">
+          <strong>نتيجة المحاكاة:</strong> ${st._negOutcome}<br>
+          المخاطر الحالية: <strong>${st.riskScore}/100</strong> | ضغط الميدان: <strong>${st.loadPct}%</strong>.
+        </div>
+      `,
+      skills: ["التفاوض", "إدارة النزاعات", "القيادة السلوكية"]
+    },
+    {
+      t: "الانعطاف",
+      who: "خطاب رسمي من «السلسلة س»",
+      h: "شرط التغطية في الغربية قبل 1 يوليو",
+      body: `
+        <p>تمثل «السلسلة س» نحو <strong>17.3 مليون ريال</strong> من المبيعات السنوية في الشرقية والرياض، وتشترط تغطية فروعها في الغربية (جدة ومكة والمدينة) <strong>قبل 1 يوليو</strong> لتفادي نقل الحساب لمنافس.</p>
+        <p>في المقابل، يشترط مجلس الإدارة ألا يتجاوز التمويل المبدئي للتوسع <strong>3.0 مليون ريال</strong> قبل تحقيق التوازن الذاتي.</p>
+        <div class="scroll">
+          <table>
+            <tr><th>المؤشر</th><th class="n">(أ) أصناف فقط</th><th class="n">(ب) الغربية كاملة</th><th class="n">المساران معًا</th></tr>
+            <tr><td>وظائف جديدة</td><td class="n">24</td><td class="n">61</td><td class="n">77</td></tr>
+            <tr><td>الربح السنوي بعد الاستقرار</td><td class="n">+4.1M</td><td class="n">-1.5M</td><td class="n">+3.8M</td></tr>
+            <tr><td>التمويل الأقصى المطلوب</td><td class="n">1.0M</td><td class="n">7.1M</td><td class="n">4.5M</td></tr>
+            <tr><td>خطر فقدان «السلسلة س»</td><td class="n">مرتفع</td><td class="n">منخفض</td><td class="n">منخفض</td></tr>
+          </table>
+        </div>
+      `,
+      q: "ما الخيار الأنسب لتحقيق التوازن بين حماية العميل وسقف التمويل؟",
+      opts: [
+        "(أ) الأصناف الجديدة فقط وقبول خطر «السلسلة س»",
+        "(ب) التوسع الشامل في الغربية فورًا لحماية العميل",
+        "الجمع بين المسارين بالكامل (77 وظيفة / 4.5M تمويل)",
+        "(ج) خيار مرحلي: إطلاق الأصناف + فريق مصغّر (11 فردًا) يغطي فروع «السلسلة س» في جدة ومكة فقط"
+      ],
+      best: 3,
+      effect: (st, idx) => {
+        if (idx === 3) {
+          st.budgetLeftM = +(st.budgetLeftM - 1.42).toFixed(2); // إجمالي الصرف التراكمي ضمن سقف 3.0M
+          st.chainTrust = 90;
+          st.riskScore = clamp(st.riskScore - 8, 0, 100);
+        } else if (idx === 0) {
+          st.budgetLeftM = +(st.budgetLeftM - 1.00).toFixed(2);
+          st.chainTrust = 30;
+          st.riskScore = clamp(st.riskScore + 16, 0, 100);
+        } else if (idx === 1) {
+          st.budgetLeftM = -4.10; // يتجاوز سقف 3.0M بوضوح
+          st.chainTrust = 88;
+          st.riskScore = clamp(st.riskScore + 14, 0, 100);
+        } else {
+          st.budgetLeftM = -1.50; // يتجاوز سقف 3.0M
+          st.chainTrust = 88;
+          st.riskScore = clamp(st.riskScore + 12, 0, 100);
+        }
+      },
+      rev: (st, idx) => `
+        <h3>الخيار المرحلي (ج): حماية العقد الكبير ضمن سقف التمويل</h3>
+        <p>بدلاً من المغامرة بفقدان عقد بقيمة 17.3 مليون ريال أو تجاوز سقف الـ 3 ملايين ريال عبر فتح كامل الغربية دفعة واحدة، يتيح <strong>الخيار المرحلي (ج)</strong> إطلاق الأصناف الجديدة مع فريق مصغّر من <strong>11 فردًا</strong> يخدم فروع «السلسلة س» في جدة ومكة أولًا، وتأجيل قرار التوسع الكامل إلى مطلع 2028 بناءً على الأداء الفعلي.</p>
+        <div class="scroll">
+          <table>
+            <tr><th>مؤشرات المسار المرحلي (ج)</th><th class="n">التقدير</th></tr>
+            <tr><td>الوظائف الجديدة المضافة</td><td class="n">35 وظيفة</td></tr>
+            <tr><td>الربح السنوي التقديري بعد الاستقرار</td><td class="n">~4.0 مليون ريال</td></tr>
+            <tr class="hi"><td>التمويل المطلوب مقارنة بسقف المجلس (3.0M)</td><td class="n">~1.6 مليون ريال (ضمن السقف)</td></tr>
+            <tr><td>النمو المتوقع</td><td class="n">~31%</td></tr>
+            <tr><td>حماية حساب «السلسلة س»</td><td class="n">نعم (استهداف الفروع المشترطة)</td></tr>
+          </table>
+        </div>
+        <div class="sim-box">
+          <strong>أثر القرار على المحاكاة:</strong> رصيد الميزانية مقابل السقف <strong>${st.budgetLeftM.toFixed(2)}M ر.س</strong> | ثقة «السلسلة س» <strong>${st.chainTrust}%</strong> | المخاطر <strong>${st.riskScore}/100</strong>.
+        </div>
+      `,
+      skills: ["التخطيط الاستراتيجي", "إدارة الموازنات", "التحليل"]
+    },
+    {
+      t: "الاحتفاظ",
+      who: "إدريس — أقدم مندوب مبيعات (11 عامًا)",
+      h: "قلق من تعديل نظام العمولات قبل رمضان",
+      body: `
+        <p>تهدف هيكلة العمولات الجديدة إلى ربط الحوافز بالتحصيل الفعلي وتحقيق العدالة بين الفريق، لكنها قد تخفّض دخل إدريس بنحو <strong>548 ريالًا</strong> شهريًا إذا بقي أداؤه دون تغيير، ويراقب 40 مندوبًا ردود الفعل في مجموعة العمل مع اقتراب رمضان.</p>
+        <div class="msg">
+          <b>إدريس</b>
+          «أمضيت 11 عامًا في فتح حسابات كبرى، والآن تنخفض عمولتي؟ ومن سيدرّب المندوبين الجدد؟ هل أدرّبهم ليحلّوا مكاني؟»
+        </div>
+      `,
+      q: "كيف ترد لمعالجة القلق وحماية استقرار الفريق؟",
+      opts: [
+        "«لا تقلق، دخلك لن يتغير مطلقًا بأي حال.»",
+        "«من حقك أن تسأل، ولن أجاملك: قد يتأثر الدخل بنحو 548 ريالًا إذا بقي الوضع كما هو، لذلك سنطبّق شبكة أمان لستة أشهر لا يقل فيها الدخل عن 2,376 ريالًا، مع تعيينك قائد حسابات ببدل إضافي وبدل انتداب لتدريب فريق جدة.»",
+        "«هذا قرار إداري ملزم، وأي تراجع في الأداء سيُحاسب عليه النظام.»"
+      ],
+      best: 1,
+      effect: (st, idx) => {
+        if (idx === 1) {
+          st.loadPct = clamp(+(st.loadPct - 5.6).toFixed(1), 50, 120);
+          st.riskScore = clamp(st.riskScore - 5, 0, 100);
+        } else if (idx === 0) {
+          st.riskScore = clamp(st.riskScore + 10, 0, 100);
+        } else {
+          st.loadPct = clamp(+(st.loadPct + 6).toFixed(1), 50, 120);
+          st.riskScore = clamp(st.riskScore + 12, 0, 100);
+          st.chainTrust = clamp(st.chainTrust - 8, 0, 100);
+        }
+      },
+      rev: (st, idx) => `
+        <h3>الشفافية مع خطة انتقالية تحفظ الاستقرار</h3>
+        ${idx === 1
+          ? `<p>المصارحة بالأرقام المقترنة <strong>بفترة انتقالية واضحة ومسار تطوير مهني ومالي</strong> تبني الثقة وتمنع تحوّل المخاوف الفردية إلى أزمة جماعية في ذروة الموسم.</p>`
+          : idx === 0
+            ? `<p>تقديم تطمينات غير دقيقة قد يضر بالمصداقية عندما تظهر الفروقات الفعلية في كشوف الرواتب والعمولات.</p>`
+            : `<p>الاكتفاء باللهجة الآمرة في لحظة حساسة قد يرفع معدل التباطؤ أو الاستقالات خلال فترة تشغيل حرجة.</p>`
+        }
+        <div class="sim-box">
+          <strong>أثر القرار على المحاكاة:</strong> ضغط الميدان <strong>${st.loadPct}%</strong> | ثقة «السلسلة س» <strong>${st.chainTrust}%</strong> | المخاطر <strong>${st.riskScore}/100</strong>.
+        </div>
+      `,
+      skills: ["التواصل والإقناع", "إدارة التغيير", "التفاوض"]
+    },
+    {
+      t: "العرض",
+      who: "اجتماع اللجنة: عبدالعزيز، لينا، ود. هند (المراجعة)",
+      h: "لحظة الحسم أمام لجنة المراجعة والقيادة",
+      body: `
+        <p>خلال عرض التوصية أمام الإدارة ولجنة المراجعة، تطرح د. هند سؤالًا مباشرًا:</p>
+        <div class="msg">
+          <b>د. هند — لجنة المراجعة</b>
+          «كيف نتحقق من خلوّنا من مخالفات التوطين حاليًا؟»
+        </div>
+      `,
+      q: "ما الإجابة الأكثر مهنية وشفافية؟",
+      opts: [
+        "«وضعنا النظامي سليم ونسبتنا في «قوى» مطمئنة.»",
+        "«سأتحقق من الملف وأوافيكم لاحقًا.»",
+        "«نحن حاليًا دون النسبة المستهدفة (43.7% مقابل 60%)، ولدينا خطة تصحيح موثقة للوصول إلى 60% بحلول أغسطس دون فصل أي موظف، مع تقرير شهري للجنة، ومسارين للتنفيذ: المسار المرحلي (ج) مباشرة أو البدء بتصحيح الميدان والرواتب أولًا ثم التوسع في 15 مارس.»"
+      ],
+      best: 2,
+      effect: (st, idx) => {
+        if (idx === 2) {
+          st.riskScore = clamp(st.riskScore - 7, 0, 100);
+          st.chainTrust = clamp(st.chainTrust + 5, 0, 100);
+        } else {
+          st.riskScore = clamp(st.riskScore + 14, 0, 100);
+          st.chainTrust = clamp(st.chainTrust - 10, 0, 100);
+        }
+      },
+      rev: (st, idx) => `
+        <h3>الشفافية الاستباقية تبني ثقة الحوكمة</h3>
+        ${idx === 2
+          ? `<p>الاعتراف الواضح بالوضع الحالي مقرونًا <strong>بخطة معالجة زمنية وبدائل تنفيذية منضبطة</strong> يعزّز مصداقية العرض أمام لجنة المراجعة ويمنح الإدارة قرارًا مبنيًا على حقائق.</p>`
+          : `<p>إخفاء الفجوة أو تأجيل الإجابة في اجتماع مراجعة يرفع احتمالية تعليق القرار أو طلب تدقيق خارجي يعطّل الجداول الزمنية.</p>`
+        }
+        <div class="sim-box">
+          <strong>الحالة الختامية للمؤشرات:</strong> الميزانية المتبقية من السقف <strong>${st.budgetLeftM.toFixed(2)}M ر.س</strong> | ثقة «السلسلة س» <strong>${st.chainTrust}%</strong> | المخاطر <strong>${st.riskScore}/100</strong>.
+        </div>
+      `,
+      skills: ["الحوكمة والإقناع", "التخطيط الاستراتيجي"]
+    }
+  ];
+
+  const ans = [];
+  let cur = 0;
+  let conf = 60;
+
+  const card = document.getElementById("card");
+  const rail = document.getElementById("rail");
+  const stEl = document.getElementById("stepTxt");
+  const hudEl = document.getElementById("hud");
+  const N = S.length + 1;
+
+  rail.innerHTML = Array.from({ length: N }, () => "<i></i>").join("");
+
+  function computeCurrentState() {
+    const st = { ...baseState, _lastProbText: "", _negOutcome: "" };
+    for (let i = 0; i < S.length; i++) {
+      if (ans[i] !== undefined && typeof S[i].effect === "function") {
+        S[i].effect(st, ans[i]);
+      }
+    }
+    return st;
+  }
+
+  function renderHud(st) {
+    const budgetCls = st.budgetLeftM < 0 ? "bad" : st.budgetLeftM < 0.8 ? "warn" : "ok";
+    const compCls = st.compliancePct >= 60 ? "ok" : st.compliancePct >= 46 ? "warn" : "bad";
+    const riskCls = st.riskScore >= 65 ? "bad" : st.riskScore >= 40 ? "warn" : "ok";
+    const trustCls = st.chainTrust >= 75 ? "ok" : st.chainTrust >= 50 ? "warn" : "bad";
+
+    hudEl.innerHTML = `
+      <div class="kpi ${budgetCls}">
+        <small>المتبقي من سقف 3.0M</small>
+        <strong>${st.budgetLeftM.toFixed(2)}M ر.س</strong>
+      </div>
+      <div class="kpi ${compCls}">
+        <small>نسبة التوطين الحالية</small>
+        <strong>${st.compliancePct.toFixed(1)}%</strong>
+      </div>
+      <div class="kpi ${riskCls}">
+        <small>ضغط الميدان / المخاطر</small>
+        <strong>${st.loadPct}% | ${st.riskScore}</strong>
+      </div>
+      <div class="kpi ${trustCls}">
+        <small>ثقة «السلسلة س»</small>
+        <strong>${st.chainTrust}%</strong>
+      </div>
+    `;
+  }
+
+  function railUp() {
+    [...rail.children].forEach((e, i) => {
+      e.className = i < cur ? "on" : i === cur ? "now" : "";
+    });
+    stEl.textContent = cur < S.length
+      ? `المحطة ${cur + 1} من ${N}: ${S[cur].t}`
+      : `المحطة ${N} من ${N}: خلاصة مسار القرار`;
+  }
+
+  function show() {
+    const st = computeCurrentState();
+    renderHud(st);
+    railUp();
+
+    card.classList.remove("fade");
+    void card.offsetWidth;
+    card.classList.add("fade");
+
+    if (cur >= S.length) {
+      end(st);
+      return;
+    }
+
+    const s = S[cur];
+    const a = ans[cur];
+
+    card.innerHTML = `
+      <div class="who">${s.who}</div>
+      <h2>${s.h}</h2>
+      ${s.body}
+      <div class="q">${s.q}</div>
+      <div class="opts">
+        ${s.opts.map((o, i) => `
+          <button class="opt${a !== undefined && i === a ? " pick" : ""}${a !== undefined && s.best === i ? " best" : ""}"
+                  data-i="${i}" ${a !== undefined ? "disabled" : ""}>${o}</button>
+        `).join("")}
+      </div>
+      ${s.first && a === undefined ? `
+        <div class="q" style="font-size:16px">ما مستوى ثقتك في حدسك الأولي؟</div>
+        <div class="range">
+          <input type="range" id="cf" min="0" max="100" step="10" value="${conf}" aria-label="درجة الثقة">
+          <b id="cv">${conf}%</b>
+        </div>
+      ` : ""}
+      ${a !== undefined ? `
+        <div class="reveal${s.best === undefined || s.best === a ? " good" : ""}">
+          ${s.rev(st, a)}
+          <div>${s.skills.map(k => `<span class="tag">${k}</span>`).join("")}</div>
+        </div>
+      ` : ""}
+      <div class="nav">
+        <button class="back" id="bk" ${cur === 0 ? "disabled" : ""}>السابق</button>
+        <button class="go" id="nx" ${a === undefined ? "disabled" : ""}>${cur === S.length - 1 ? "عرض الخلاصة" : "التالي"}</button>
+      </div>
+    `;
+
+    card.querySelectorAll(".opt").forEach(b => {
+      b.onclick = () => {
+        ans[cur] = +b.dataset.i;
+        show();
+      };
+    });
+
+    const cf = document.getElementById("cf");
+    if (cf) {
+      cf.oninput = () => {
+        conf = +cf.value;
+        document.getElementById("cv").textContent = conf + "%";
+      };
+    }
+
+    document.getElementById("nx").onclick = () => {
+      cur++;
+      show();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    document.getElementById("bk").onclick = () => {
+      if (cur > 0) {
+        cur--;
+        show();
+      }
+    };
+  }
+
+  function end(st) {
+    const scored = S.filter(s => s.best !== undefined);
+    const aligned = scored.filter((s, idx) => {
+      const realIdx = S.indexOf(s);
+      return ans[realIdx] === s.best;
+    }).length;
+    const fg = ans[0] !== undefined ? S[0].opts[ans[0]] : "لم يُحدد";
+
+    card.innerHTML = `
+      <div class="who">نهاية المحاكاة</div>
+      <h2>خلاصة مسار قرارك</h2>
+      <div class="fact">
+        <div><strong>${fg}</strong><span>الحدس الأولي (بثقة ${conf}%)</span></div>
+        <div><strong>المسار المرحلي (ج)</strong><span>التوصية الموازنة للأدلة والسقف</span></div>
+        <div><strong>${aligned} من ${scored.length}</strong><span>توافق مع الخيارات الأكثر توازنًا</span></div>
+        <div><strong>${st.riskScore} / 100</strong><span>مؤشر المخاطر الختامي</span></div>
+      </div>
+      <p><strong>أبرز نقاط التحول في الحالة:</strong></p>
+      <ol class="path">
+        <li>الرياض أظهرت ضغطًا تشغيليًا يتجاوز الطاقة المتاحة (105.6%) رغم ارتفاع متوسط الزيارات.</li>
+        <li>احتساب التكلفة الكاملة أظهر أن الفارق الفعلي نحو 26.6%، لا الضعف كما يبدو من الراتب الأساسي.</li>
+        <li>معالجة ملف التوطين قبل 25 أبريل تحمي المنشأة من قيود التصنيف والمخالفات.</li>
+        <li>التوسع المرحلي عبر فريق مصغّر يحمي حساب «السلسلة س» ضمن سقف التمويل المحدد.</li>
+        <li>التواصل الصريح والمنظم مع القيادات الميدانية والفريق يحدّ من التعثر في ذروة التشغيل.</li>
+      </ol>
+      <div class="reveal good" style="margin-top:18px">
+        <h3>صياغة ملخص إنجاز للمتدرب</h3>
+        <p>«أدرت محاكاة قرارات توسّع وتشغيل لشركة توزيع: شخّصت اختناق الطاقة الميدانية (105.6%)، وحلّلت التكلفة الكاملة للموظف، وعالجت مخاطر الامتثال ضمن الإطار الزمني، وصغت خطة توسع مرحلية تحمي عقدًا بـ 17.3 مليون ريال ضمن سقف التمويل المعتمد.»</p>
+      </div>
+      <div class="nav">
+        <button class="back" id="bk">السابق</button>
+        <button class="go" id="rs">إعادة المحاكاة</button>
+      </div>
+    `;
+
+    document.getElementById("bk").onclick = () => {
+      cur--;
+      show();
+    };
+    document.getElementById("rs").onclick = () => {
+      ans.length = 0;
+      cur = 0;
+      conf = 60;
+      show();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  }
+
+  show();
+})();
+</script>
+</body>
+</html>
